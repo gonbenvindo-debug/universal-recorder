@@ -1,66 +1,24 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 pushd "%~dp0" || exit /b 1
-
-if "%PROCESSOR_ARCHITECTURE%" equ "AMD64" (
-  set HOST_ARCH=x64
-) else if "%PROCESSOR_ARCHITECTURE%" equ "ARM64" (
-  set HOST_ARCH=arm64
+where /q ml64.exe
+if errorlevel 1 (
+  for /f "usebackq tokens=*" %%V in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%V\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 -no_logo
 )
-
-set ARGS=%*
-if "%ARGS%" equ "" set ARGS=%HOST_ARCH%
-
-if "%ARGS:x64=%" neq "!ARGS!" (
-  set TARGET_ARCH=x64
-) else if "%ARGS:arm64=%" neq "!ARGS!" (
-  set TARGET_ARCH=arm64
-) else (
-  set TARGET_ARCH=%HOST_ARCH%
-)
-
-where /Q cl.exe || (
-  set __VSCMD_ARG_NO_LOGO=1
-  for /f "tokens=*" %%i in ('"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set VS=%%i
-  if "!VS!" equ "" (
-    echo ERROR: Visual Studio installation not found
-    exit /b 1
-  )
-  call "!VS!\Common7\Tools\VsDevCmd.bat" -arch=%TARGET_ARCH% -host_arch=%HOST_ARCH% -startdir=none -no_logo || exit /b 1
-)
-
-if "%ARGS:debug=%" neq "%ARGS%" (
-  set CL=/MTd /Od /Z7 /D_DEBUG /RTC1
-  set LINK=/DEBUG
-  set FXC=/Od /Zi
-  if "%TARGET_ARCH%" equ "x64" set CL=!CL! /fsanitize=address
-) else (
-  set CL=/GL /O1 /Oi /DNDEBUG /GS
-  set LINK=/ENTRY:UniversalRecorderEntry /NOCOFFGRPINFO /EMITTOOLVERSIONINFO:NO /LTCG /OPT:REF /OPT:ICF ucrt.lib libvcruntime.lib 
-  set FXC=/O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv
-)
-
-if "%TARGET_ARCH%" equ "arm64" set CL=%CL% /arch:armv8.1
-if "%TARGET_ARCH%" equ "x64" set LINK=%LINK% /DYNAMICBASE /merge:_RDATA=.rdata
-
-call :fxc ResizePassH            || exit /b 1
-call :fxc ResizePassV            || exit /b 1
-call :fxc ResizeLinearPassH      || exit /b 1
-call :fxc ResizeLinearPassV      || exit /b 1
-call :fxc ConvertSinglePass      || exit /b 1
-call :fxc ConvertPass1           || exit /b 1
-call :fxc ConvertPass2           || exit /b 1
-
-
-rc.exe /nologo universal_recorder.rc || exit /b 1
-cl.exe /nologo /std:c11 /experimental:c11atomics /W3 /WX universal_recorder.c universal_recorder.res /Fe"Universal Recorder.exe" /link /INCREMENTAL:NO /MANIFEST:EMBED /MANIFESTINPUT:wcap.manifest /SUBSYSTEM:WINDOWS || exit /b 1
-del universal_recorder.obj universal_recorder.res >nul
+if not exist build mkdir build || goto failed
+set "libs=kernel32.lib user32.lib gdi32.lib shell32.lib shlwapi.lib comctl32.lib ole32.lib mfplat.lib mfreadwrite.lib mfuuid.lib"
+set "flags=/nologo /nodefaultlib /machine:x64 /Brepro /NOCOFFGRPINFO /EMITTOOLVERSIONINFO:NO /OPT:REF,ICF /MERGE:.pdata=.rdata /dynamicbase /highentropyva /nxcompat"
+rc /nologo /fo build\recorder.res recorder.rc || goto failed
+ml64 /nologo /c /Fo build\recorder.obj recorder.asm || goto failed
+link %flags% /subsystem:windows /entry:entry /out:UniversalRecorder.exe build\recorder.obj build\recorder.res %libs% || goto failed
+if /i not "%~1"=="test" goto done
+ml64 /nologo /c /Fo build\check.obj tests\check.asm || goto failed
+link %flags% /subsystem:console /entry:check /out:build\check.exe build\check.obj build\recorder.obj %libs% || goto failed
+build\check.exe || goto failed
+echo Checks passed.
+:done
 popd
-
-goto :eof
-
-:fxc
-if not exist shaders mkdir shaders
-fxc.exe /nologo %FXC% /WX /Ges /T cs_5_0 /E %1 /Fo shaders\%1.dxbc /Fc shaders\%1.asm wcap_shaders.hlsl || exit /b 1
-fxc.exe /nologo /compress /Vn %1ShaderBytes /Fo shaders\%1.dcs /Fh shaders\%1.h shaders\%1.dxbc || exit /b 1
-goto :eof
+exit /b 0
+:failed
+popd
+exit /b 1

@@ -1,8 +1,2 @@
-/shaders/
-*.exe
-*.obj
-*.res
-*.lib
-*.exp
-*.pdb
-*.ilk
+/build/
+/UniversalRecorder.exe

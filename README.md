@@ -1,26 +1,23 @@
-Universal Recorder
-==================
+# Universal Recorder
 
-A Windows screen recorder. It saves MP4 files with sound from your computer and microphone.
+A 17 KiB screen recorder for Windows 10 (version 2004 or later) and Windows 11 x64. Written in x64 assembly, it records a monitor to MP4 with H.264 video and mixes system sound and microphone input into a stereo AAC track. Capture and encoding use the Windows APIs.
 
-Usage
------
+## Usage
 
-Download `Universal-Recorder-x64.exe` from the [releases page](https://github.com/gonbenvindo-debug/universal-recorder/releases/latest) and run it.
-Press `Ctrl+Shift+R` to start recording. Press it again to stop.
-The dot next to the clock is yellow when idle and red while recording.
+[Download Universal-Recorder-x64.exe](https://github.com/gonbenvindo-debug/universal-recorder/releases/latest/download/Universal-Recorder-x64.exe) and run it. Press **Ctrl+Shift+R** to start a recording and press it again to save it. The notification icon is yellow when idle and red while recording. Recordings go to your Videos folder by default.
 
-Right-click the dot to change the recordings folder, frame rate, resolution or keyboard shortcut.
-If you have more than one monitor, you can choose which one to record.
+Click the icon to choose the monitor, video resolution, frame rate, output folder or global shortcut. The automatic monitor setting follows the pointer at the start of recording. If one audio source is available, the recorder uses it. With both sources unavailable it saves video only.
 
-Build
------
+Version 2 stores its preferences in `%LOCALAPPDATA%\UniversalRecorderAsm.ini` and starts with its defaults when upgrading from 1.x.
 
-Install the Visual Studio C++ build tools and Windows SDK 10.0.26100 or later.
-Run this command from the source directory.
+## Build
 
-    build.cmd x64
+Install the Visual Studio Build Tools with the x64 C++ tools (including MASM) and the Windows SDK. Run the following in the source directory on Windows x64.
 
-The executable is written to the same directory.
+```bat
+build.cmd
+```
 
-Based on [wcap](https://github.com/mmozeiko/wcap/tree/aa25ccb806d7a6e1c0bfdcca863aabcd8e9badfa) by Martins Mozeiko. See [LICENSE](LICENSE).
+The output is `UniversalRecorder.exe`. Run `build.cmd test` to build it and check stereo mixing, monitor information and x64 unwind metadata.
+
+The 1.x implementation was based on [wcap by Martins Mozeiko](https://github.com/mmozeiko/wcap/tree/aa25ccb806d7a6e1c0bfdcca863aabcd8e9badfa). [License](LICENSE)
