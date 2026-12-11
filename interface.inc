@@ -2,56 +2,66 @@
 sizeCommand    EQU 400
 rateCommand    EQU 500
 monitorCommand EQU 1000
-; UTF-8 source literals are converted to native UTF-16 once at startup.
+; Widen the built-in English ASCII strings to UTF-16 at startup.
 uiString MACRO dest,literal
+    LOCAL firstByte
     .const
+    firstByte LABEL BYTE
     db literal,0
+    IF ($-firstByte) GT 128
+        .ERR <UI text exceeds 127 characters>
+    ENDIF
     .data?
     dest dw 128 dup(?)
 ENDM
 
 .const
-utf8Strings LABEL BYTE
+englishUI dw 'e','n','-','U','S',0,0
+asciiStrings LABEL BYTE
 .data?
 uiStrings LABEL WORD
 uiString titleText, <"Universal Recorder ASM">
-uiString stopText, <"Parar">
-uiString recordText, <"Gravar">
+uiString stopText, <"Stop recording">
+uiString recordText, <"Start recording">
 uiString monitorLabel, <"Monitor">
-uiString rateLabel, <"Fotogramas/s">
-uiString sizeLabel, <"Resolução">
-uiString nativeText, <"Nativa">
-uiString autoText, <"Monitor sob o ponteiro">
-uiString refreshText, <"Igual ao monitor">
-uiString pickFolderText, <"Escolher pasta...">
-uiString shortcutText, <"Definir atalho...">
-uiString quitText, <"Sair">
-uiString startingText, <"A iniciar...">
-uiString stoppingText, <"A guardar o MP4...">
-uiString idleTip, <"Universal Recorder ASM | Pronto">
-uiString recTip, <"A gravar %02u:%02u:%02u | %s">
+uiString rateLabel, <"Frame rate">
+uiString sizeLabel, <"Resolution">
+uiString nativeText, <"Native">
+uiString autoText, <"Monitor under pointer">
+uiString refreshText, <"Match monitor">
+uiString pickFolderText, <"Choose recordings folder...">
+uiString shortcutText, <"Set keyboard shortcut...">
+uiString quitText, <"Exit">
+uiString startingText, <"Starting...">
+uiString stoppingText, <"Saving MP4...">
+uiString idleTip, <"Universal Recorder ASM | Ready">
+uiString recTip, <"Recording %02u:%02u:%02u | %s">
 sourceStatus LABEL WORD             ; four buffers in sourceMask order
-uiString noAudioText, <"Sem dispositivo de som">
-uiString systemText, <"Apenas som do sistema">
-uiString micText, <"Apenas microfone">
-uiString bothText, <"Som do sistema e microfone">
-uiString limitText, <"Lado menor até %u px">
+uiString noAudioText, <"No audio device">
+uiString systemText, <"System audio only">
+uiString micText, <"Microphone only">
+uiString bothText, <"System audio and microphone">
+uiString limitText, <"%up">
 uiString numberText, <"%u">
 uiString iniFile, <"UniversalRecorderAsm.ini">
 uiString sectionText, <"Recorder">
 uiString settingsText, <"Settings">
-uiString folderText, <"Escolher a pasta das gravações">
-uiString alreadyText, <"O gravador já está aberto na área de notificação.">
-uiString hotkeyText, <"Atalho ocupado. Escolhe outra combinação.">
-uiString folderError, <"A pasta das gravações está indisponível. Escolhe outra pasta.">
-uiString setupError, <"Não foi possível iniciar o gravador.">
-uiString writeError, <"Erro de gravação do Windows (0x%08X).">
-uiString savedText, <"Guardado em %s">
+uiString folderText, <"Recordings folder">
+uiString folderLabel, <"&Folder:">
+uiString folderHint, <"Expand to see subfolders.">
+uiString newFolderText, <"&New folder">
+uiString cancelText, <"Cancel">
+uiString alreadyText, <"Already running in the system tray.">
+uiString hotkeyText, <"Shortcut in use. Choose another.">
+uiString folderError, <"Choose an available recordings folder.">
+uiString setupError, <"Recorder startup failed.">
+uiString writeError, <"Recording error (0x%08X).">
+uiString savedText, <"Saved to %s">
 uiString systemTaskbar, <"TaskbarCreated">
 uiString mutexText, <"Local\UniversalRecorderAsm.UserInterface">
-uiString settingsError, <"Não foi possível guardar as preferências.">
-uiString monitorError, <"O monitor selecionado está indisponível.">
-uiString trayError, <"Ícone de notificação indisponível.">
+uiString settingsError, <"Could not save settings.">
+uiString monitorError, <"Selected monitor unavailable.">
+uiString trayError, <"Notification icon unavailable.">
 uiString filenamePattern, <"%04u%02u%02u_%02u%02u%02u_%03u.mp4">
 .const
     db 0                           ; end of string list
@@ -73,7 +83,7 @@ hotModifiers db 0,4,2,6,1,5,3,7
 controlsInit dd 8,40h
 browseInfo dq 0,0,OFFSET uiText,OFFSET folderText
     dd 41h,0
-    dq 0,0,0
+    dq OFFSET browseProc,0,0
 .data?
 align 8
 circlePixels dd 32*32 dup(?)
@@ -473,6 +483,20 @@ closeMenu:
 trayReturn:
 finish trayMenu
 
+; Some Windows installations provide the shell dialog only in the system language.
+routine browseProc,32,rsi
+    cmp edx,1                        ; BFFM_INITIALIZED
+    jne browseEventDone
+    mov rsi,rcx
+    win SetWindowTextW,rsi,OFFSET titleText
+    win SetDlgItemTextW,rsi,3748h,OFFSET folderLabel
+    win SetDlgItemTextW,rsi,3749h,OFFSET folderHint
+    win SetDlgItemTextW,rsi,3746h,OFFSET newFolderText
+    win SetDlgItemTextW,rsi,2,OFFSET cancelText
+browseEventDone:
+    xor eax,eax
+finish browseProc
+
 routine chooseFolder,40,rsi,rdi
     mov rax,mainWindow
     mov browseInfo,rax
@@ -713,18 +737,19 @@ dotProc PROC
 dotProc ENDP
 
 routine entry,56,rsi,rdi
-    lea rsi,uiStrings
-    lea rdi,utf8Strings
+    win SetProcessPreferredUILanguages,8,OFFSET englishUI,0 ; MUI_LANGUAGE_NAME
+    lea rsi,asciiStrings
+    lea rdi,uiStrings
+    xor eax,eax
 loadStrings:
-    win MultiByteToWideChar,65001,8,rdi,-1,rsi,128
-    test eax,eax
-    jz startupFailed
-nextString:
-    cmp byte ptr [rdi],0
-    lea rdi,[rdi+1]
-    jne nextString
-    add rsi,256
-    cmp byte ptr [rdi],0
+    mov rdx,rdi
+nextChar:
+    lodsb
+    stosw
+    test al,al
+    jnz nextChar
+    lea rdi,[rdx+256]                ; each UTF-16 buffer holds 128 characters
+    cmp byte ptr [rsi],0
     jne loadStrings
     win SetProcessDpiAwarenessContext,-4
     win CreateMutexW,0,0,OFFSET mutexText

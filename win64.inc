@@ -138,6 +138,8 @@ winImport DispatchMessageW
 winImport ShowWindow
 winImport SetForegroundWindow
 winImport SendDlgItemMessageW
+winImport SetWindowTextW
+winImport SetDlgItemTextW
 winImport MessageBoxW
 winImport DestroyWindow
 winImport PostQuitMessage
@@ -223,7 +225,7 @@ EXTERN MFVideoFormat_RGB32:BYTE
 EXTERN MFAudioFormat_PCM:BYTE
 EXTERN MFAudioFormat_AAC:BYTE
 
-winImport MultiByteToWideChar
+winImport SetProcessPreferredUILanguages
 
 winImport EnumDisplayDevicesW
 winImport EnumDisplaySettingsW

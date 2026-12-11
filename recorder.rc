@@ -1,15 +1,16 @@
 ﻿#pragma code_page(65001)
 #include <windows.h>
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 101 DIALOG 0, 0, 164, 52
 STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Atalho de gravação"
+CAPTION "Recording shortcut"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT "&Atalho", -1, 6, 9, 26, 10
+    LTEXT "&Keys", -1, 6, 9, 26, 10
     CONTROL "", 204, "msctls_hotkey32", WS_TABSTOP | WS_BORDER, 36, 6, 122, 14
-    DEFPUSHBUTTON "Guardar", IDOK, 49, 31, 52, 14
-    PUSHBUTTON "Cancelar", IDCANCEL, 106, 31, 52, 14
+    DEFPUSHBUTTON "Save", IDOK, 49, 31, 52, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 106, 31, 52, 14
 END
 
 102 DIALOG 0, 0, 11, 11
