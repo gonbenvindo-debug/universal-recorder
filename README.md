@@ -1,15 +1,23 @@
 # Universal Recorder
 
-A screen recorder for Windows 10 version 2004 or later and Windows 11 x64. It saves H.264 video and stereo AAC audio to MP4, mixing system sound with microphone input. The recorder is implemented in x64 assembly. Three Direct3D compute shaders resize the video and convert its colours.
+A 16.5 KiB screen recorder for Windows 10 (version 2004 or later) and Windows 11 x64. Written in x64 assembly, it records a monitor to MP4 with H.264 video and mixes system sound and microphone input into a stereo AAC track. Capture and encoding use the Windows APIs.
 
-[Download Universal-Recorder-x64.exe](https://github.com/gonbenvindo-debug/universal-recorder/releases/latest/download/Universal-Recorder-x64.exe) and run it. A yellow dot appears next to the clock. Press **Ctrl+Shift+R** to start recording and press it again to stop. The dot turns red while recording.
+## Usage
 
-Right-click the dot for the recording commands, supported frame rates and resolutions, recordings folder, keyboard shortcut and exit command. With multiple monitors, the menu also lets you select a display or follow the pointer. While recording, the menu shows the elapsed time. The folder picker and shortcut editor open only when selected.
+[Download Universal-Recorder-x64.exe](https://github.com/gonbenvindo-debug/universal-recorder/releases/latest/download/Universal-Recorder-x64.exe) and run it. Press **Ctrl+Shift+R** to start a recording and press it again to save it. The notification icon is yellow when idle and red while recording. Recordings go to your Videos folder by default.
 
-Version 2.1 reads the original preferences from `%LOCALAPPDATA%\Universal Recorder.ini`. Version 2.0 used a separate file.
+Right-click the icon next to the clock to start or stop recording and to choose the monitor, resolution, frame rate, recordings folder or global shortcut. The folder picker and shortcut editor open only when selected. The automatic monitor setting follows the pointer at the start of recording. If one audio source is available, the recorder uses it. With both sources unavailable it saves video only.
+
+This version uses the preferences from 2.0 in `%LOCALAPPDATA%\UniversalRecorderAsm.ini`. Versions 1.x and 2.1 used a separate file.
 
 ## Build
 
-Install LLVM for Windows (Clang), Visual Studio Build Tools with the x64 C++ tools, and Windows SDK 10.0.26100 or later. Run `build.cmd` from the source directory to assemble and link `UniversalRecorder.exe`. Run `build.cmd test` to check monitor selection and microphone mixing against the same assembly object.
+Install the Visual Studio Build Tools with the x64 C++ tools (including MASM) and the Windows SDK. Run the following in the source directory on Windows x64.
 
-The x64 assembly was derived from the [original recorder](https://github.com/gonbenvindo-debug/universal-recorder/tree/db5c15bdf4431442fd50e4143ee01cb907d0fa8d) using LLVM. Based on [wcap by Martins Mozeiko](https://github.com/mmozeiko/wcap/tree/aa25ccb806d7a6e1c0bfdcca863aabcd8e9badfa). [License](LICENSE)
+```bat
+build.cmd
+```
+
+The output is `UniversalRecorder.exe`. Run `build.cmd test` to build it and check stereo mixing, monitor information and x64 unwind metadata.
+
+The 1.x implementation was based on [wcap by Martins Mozeiko](https://github.com/mmozeiko/wcap/tree/aa25ccb806d7a6e1c0bfdcca863aabcd8e9badfa). [License](LICENSE)

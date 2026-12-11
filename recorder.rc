@@ -1,37 +1,19 @@
-#pragma code_page(65001)
+﻿#pragma code_page(65001)
 #include <windows.h>
-LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
-1 VERSIONINFO
-FILEVERSION 2,1,0,0
-PRODUCTVERSION 2,1,0,0
-FILEOS VOS_NT_WINDOWS32
-FILETYPE VFT_APP
-BEGIN
- BLOCK "StringFileInfo"
- BEGIN
-  BLOCK "040904B0"
-  BEGIN
-   VALUE "FileVersion", "2.1.0.0"
-   VALUE "ProductVersion", "2.1.0.0"
-   VALUE "FileDescription", "Universal Recorder"
-   VALUE "InternalName", "Universal Recorder"
-   VALUE "OriginalFilename", "Universal Recorder.exe"
-   VALUE "ProductName", "Universal Recorder"
-  END
- END
- BLOCK "VarFileInfo"
- BEGIN
-  VALUE "Translation", 0x0409, 1200
- END
-END
-3 DIALOGEX 0, 0, 191, 66
-STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Universal Recorder - Recording shortcut"
+101 DIALOG 0, 0, 164, 52
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Atalho de gravação"
 FONT 9, "Segoe UI"
 BEGIN
- LTEXT "Press a key combination to start and stop recording.", -1, 7, 6, 178, 10
- CONTROL "", 101, "msctls_hotkey32", WS_TABSTOP | WS_BORDER, 7, 21, 176, 14
- DEFPUSHBUTTON "Save", IDOK, 76, 45, 51, 14
- PUSHBUTTON "Cancel", IDCANCEL, 132, 45, 51, 14
+    LTEXT "&Atalho", -1, 6, 9, 26, 10
+    CONTROL "", 204, "msctls_hotkey32", WS_TABSTOP | WS_BORDER, 36, 6, 122, 14
+    DEFPUSHBUTTON "Guardar", IDOK, 49, 31, 52, 14
+    PUSHBUTTON "Cancelar", IDCANCEL, 106, 31, 52, 14
+END
+
+102 DIALOG 0, 0, 11, 11
+STYLE WS_POPUP | WS_DISABLED
+EXSTYLE WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TRANSPARENT
+BEGIN
 END
